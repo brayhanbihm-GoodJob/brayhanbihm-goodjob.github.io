@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1f4b">
+<title>Catálogo</title>
+<style>
+/* Catálogo público de Mi Negocio: solo lectura. Cada negocio usa la misma página con su propio #nombre. */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#070f26);--pn:light-dark(#fff,#0f1b3d);--ink:light-dark(#0b1f4b,#e8ecf7);--mut:light-dark(#5a6789,#9aa6c6);--ln:light-dark(#dde2ee,#22305a);--blue:#0b1f4b;--mag:#e0115f;--ok:#14866d;--warn:#c25e00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+header{background:var(--blue);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 0 22px}
+header h1{font-size:clamp(28px,6vw,44px)}
+.sub{opacity:.85;margin-top:6px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#ffffff1f;color:#fff;text-decoration:none;font-weight:600}
+.acts a.wa{background:#25d366;color:#0b1f4b}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:16px 0}
+.box{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:12px 14px}
+.box b{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.bar{position:sticky;top:0;background:var(--bg);padding:12px 0 8px;z-index:2}
+input{width:100%;min-height:46px;border:1px solid var(--ln);border-radius:12px;padding:8px 14px;background:var(--pn);color:inherit;font:inherit}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
+.cats button{flex:none;min-height:40px;border-radius:99px;border:1px solid var(--ln);background:var(--pn);color:inherit;padding:0 14px;font:inherit;font-weight:600;cursor:pointer}
+.cats button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;padding:6px 0 32px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:14px;display:grid;gap:6px;align-content:start}
+.card.off{opacity:.6}
+.price{font-size:22px;font-weight:700;color:var(--mag);white-space:nowrap}
+.note{font-size:13px;color:var(--mut)}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;white-space:nowrap;justify-self:start}
+.ok{background:#14866d26;color:var(--ok)}.low{background:#c25e0026;color:var(--warn)}.no{background:#e0115f22;color:var(--mag)}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 0 30px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div class="wrap"><h1 id="nm">Catálogo</h1><div class="sub" id="sb">Cargando…</div><div class="acts" id="ac"></div></div></header>
+<main class="wrap">
+ <div class="info" id="inf"></div>
+ <div class="bar"><input id="q" placeholder="Buscar producto" aria-label="Buscar producto"><div class="cats" id="ct"></div></div>
+ <div class="grid" id="gr"></div>
+</main>
+<footer id="ft">Catálogo informativo. Precios y existencias pueden cambiar.</footer>
+<script>{
+// Mismos datos que la app (Supabase). La llave "anon" es pública y solo permite leer.
+const CLOUD={url:'https://pkhxwybabcsmtedqiirf.supabase.co',key:'sb_publishable_ge2iD4KLtlDAcYZK3wd4Zg_5PZOMC-R'};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D=null,cat='Todo',q='';
+const money=n=>(D?.cur||'$')+(Math.round((+n||0)*100)/100).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/6e4);return m<2?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'el '+new Date(t).toLocaleDateString('es-MX',{day:'numeric',month:'short'})};
+function waNum(n,country){let d=String(n||'').replace(/\D/g,'');if(d.length===10&&/m[eé]xico/i.test(country||'México'))d='52'+d;return d}
+function draw(){
+ const c=D.contact||{},items=D.items||[];
+ document.title=D.name+' · Catálogo';$('#nm').textContent=D.name;
+ $('#sb').textContent=[D.giro,[c.city,c.state,c.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+ const ac=[];if(c.wa)ac.push(`<a class="wa" href="https://wa.me/${waNum(c.wa,c.country)}?text=${encodeURIComponent('Hola, vi su catálogo de '+D.name)}" target="_blank" rel="noopener">WhatsApp</a>`);
+ if(c.tel)ac.push(`<a href="tel:${esc(String(c.tel).replace(/[^\d+]/g,''))}">Llamar ${esc(c.tel)}</a>`);
+ if(/^https:\/\//.test(c.map||''))ac.push(`<a href="${esc(c.map)}" target="_blank" rel="noopener">Cómo llegar</a>`);
+ $('#ac').innerHTML=ac.join('');
+ $('#inf').innerHTML=[['Dirección',c.dir],['Horario',c.hor],['Entregas',c.deliv],['Aviso',c.msg]].filter(x=>x[1]).map(([l,v])=>`<div class="box"><b>${l}</b>${esc(v)}</div>`).join('');
+ const cats=['Todo',...new Set(items.map(i=>i.cat).filter(Boolean))];
+ $('#ct').innerHTML=cats.map(x=>`<button data-c="${esc(x)}" aria-pressed="${x===cat}">${esc(x)}</button>`).join('');
+ const ql=q.toLowerCase(),ls=items.filter(i=>(cat==='Todo'||i.cat===cat)&&(i.n.toLowerCase().includes(ql)||(i.cat||'').toLowerCase().includes(ql))).sort((a,b)=>(b.ok-a.ok)||a.n.localeCompare(b.n));
+ $('#gr').innerHTML=ls.map(i=>{const st=D.mode==='none'?'':i.svc?'<span class="tag ok">Servicio</span>':!i.ok?'<span class="tag no">Agotado</span>':D.mode==='num'&&i.q!=null?`<span class="tag ${i.low?'low':'ok'}">${esc(i.q)} ${esc(i.u||'')} disponibles</span>`:i.low?'<span class="tag low">Pocas piezas</span>':'<span class="tag ok">Disponible</span>';
+  return`<div class="card ${i.ok||D.mode==='none'?'':'off'}"><h3>${esc(i.n)}</h3><div class="price">${money(i.p)}${i.u&&i.u!=='pza'?` <small class="note">/ ${esc(i.u)}</small>`:''}</div>${i.p2&&i.q2?`<div class="note">Mayoreo: ${money(i.p2)} desde ${esc(i.q2)}</div>`:''}${Object.entries(i.x||{}).map(([k,v])=>`<div class="note">${esc(k)}: ${esc(v)}</div>`).join('')}${i.op?`<div class="note">Opciones: ${esc(i.op)}</div>`:''}${st}</div>`}).join('')||'<div class="empty">No hay productos que coincidan.</div>';
+ $('#ft').textContent='Actualizado '+ago(D.updated)+'. Catálogo informativo: precios y existencias pueden cambiar.';
+}
+async function load(){
+ const slug=decodeURIComponent(location.hash.slice(1)).toLowerCase().replace(/[^a-z0-9-]/g,'');
+ if(!slug){$('#sb').textContent='Abre el link que te compartió el negocio.';return}
+ if(!CLOUD.url||!CLOUD.key){$('#sb').textContent='El catálogo aún no está conectado.';return}
+ try{const r=await fetch(CLOUD.url.replace(/\/$/,'')+'/rest/v1/mn_catalogos?select=data&slug=eq.'+encodeURIComponent(slug),{headers:{apikey:CLOUD.key}});
+  const j=await r.json();if(!r.ok||!j.length){$('#sb').textContent='No encontramos este catálogo. Revisa el link.';return}D=j[0].data;draw()}
+ catch(e){$('#sb').textContent='No se pudo cargar. Revisa tu conexión e intenta de nuevo.'}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){cat=b.dataset.c;draw()}});
+$('#q').oninput=e=>{q=e.target.value;if(D)draw()};
+addEventListener('hashchange',load);load();
+}</script>
+</body></html>
